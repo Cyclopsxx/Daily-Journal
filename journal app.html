@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pebble Journal</title>
+
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#c8b89a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Pebble Journal" />
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ─── TOKENS ─────────────────────────────────────────────── */
+    :root {
+      --sand:    #f2ebe0;
+      --linen:   #e8ddd0;
+      --pebble:  #c8b89a;
+      --stone:   #9e8e78;
+      --bark:    #5c4e3c;
+      --ink:     #2e2620;
+      --cream:   #faf7f3;
+      --moss:    #8a9e82;
+      --blush:   #d4a89a;
+
+      --r-sm: 10px;
+      --r-md: 18px;
+      --r-lg: 28px;
+
+      --shadow-soft: 0 2px 16px rgba(94,78,60,0.08);
+      --shadow-card: 0 4px 24px rgba(94,78,60,0.12);
+    }
+
+    /* ─── RESET ──────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--sand);
+      color: var(--ink);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* ─── HEADER ─────────────────────────────────────────────── */
+    header {
+      background: var(--cream);
+      border-bottom: 1px solid var(--linen);
+      padding: 20px 24px 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow-soft);
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-icon {
+      width: 34px; height: 34px;
+      background: var(--pebble);
+      border-radius: 50%;
+      position: relative;
+      overflow: hidden;
+    }
+    .logo-icon::after {
+      content: '';
+      position: absolute;
+      top: 40%; left: 30%;
+      width: 50%; height: 35%;
+      background: var(--cream);
+      border-radius: 50%;
+      opacity: 0.5;
+    }
+    .logo-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.4rem;
+      font-weight: 400;
+      color: var(--bark);
+      letter-spacing: 0.02em;
+    }
+    .date-display {
+      font-size: 0.78rem;
+      color: var(--stone);
+      font-weight: 300;
+      text-align: right;
+      line-height: 1.4;
+    }
+
+    /* ─── NAV TABS ───────────────────────────────────────────── */
+    nav {
+      display: flex;
+      gap: 0;
+    }
+    .tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 10px 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: var(--stone);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border-bottom: 2px solid transparent;
+      transition: color 0.2s, border-color 0.2s;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      color: var(--bark);
+      border-bottom-color: var(--pebble);
+    }
+    .tab-btn:hover:not(.active) { color: var(--bark); }
+
+    /* ─── MAIN CONTENT ───────────────────────────────────────── */
+    main {
+      flex: 1;
+      padding: 28px 20px 100px;
+      max-width: 560px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ─── SECTION HEADING ────────────────────────────────────── */
+    .panel-header {
+      margin-bottom: 28px;
+    }
+    .panel-eyebrow {
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--pebble);
+      margin-bottom: 6px;
+    }
+    .panel-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2rem;
+      font-weight: 400;
+      color: var(--bark);
+      line-height: 1.15;
+    }
+    .panel-subtitle {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      color: var(--stone);
+      font-weight: 300;
+    }
+
+    /* ─── FIELD GROUP ────────────────────────────────────────── */
+    .field-group {
+      margin-bottom: 22px;
+    }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--stone);
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+    }
+    textarea, input[type="text"] {
+      width: 100%;
+      background: var(--cream);
+      border: 1.5px solid var(--linen);
+      border-radius: var(--r-md);
+      padding: 14px 16px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 300;
+      color: var(--ink);
+      line-height: 1.6;
+      resize: vertical;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+    textarea:focus, input[type="text"]:focus {
+      border-color: var(--pebble);
+      box-shadow: 0 0 0 3px rgba(200,184,154,0.18);
+    }
+    textarea::placeholder, input::placeholder { color: var(--pebble); font-style: italic; }
+    textarea { min-height: 90px; }
+
+    /* ─── MOOD SLIDER ────────────────────────────────────────── */
+    .mood-section {
+      background: var(--cream);
+      border-radius: var(--r-lg);
+      padding: 20px;
+      border: 1.5px solid var(--linen);
+      margin-bottom: 22px;
+    }
+    .mood-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .mood-label-row label { margin: 0; }
+    .mood-value-display {
+      width: 42px; height: 42px;
+      background: var(--pebble);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: var(--cream);
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 3px;
+      background: var(--linen);
+      outline: none;
+      margin-bottom: 12px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: var(--pebble);
+      cursor: pointer;
+      border: 2px solid var(--cream);
+      box-shadow: 0 2px 6px rgba(94,78,60,0.2);
+    }
+    .mood-emojis {
+      display: flex;
+      justify-content: space-between;
+      font-size: 1.1rem;
+    }
+    .mood-emojis span {
+      font-size: 0.62rem;
+      color: var(--stone);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    /* ─── SAVE BUTTON ────────────────────────────────────────── */
+    .btn-save {
+      width: 100%;
+      padding: 16px;
+      background: var(--bark);
+      color: var(--cream);
+      border: none;
+      border-radius: var(--r-md);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+      margin-top: 8px;
+    }
+    .btn-save:hover { background: var(--ink); }
+    .btn-save:active { transform: scale(0.98); }
+
+    /* ─── TOAST ──────────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--bark);
+      color: var(--cream);
+      padding: 10px 20px;
+      border-radius: 50px;
+      font-size: 0.82rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s, transform 0.3s;
+      z-index: 999;
+      white-space: nowrap;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ─── HISTORY TAB ────────────────────────────────────────── */
+    .history-empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--stone);
+    }
+    .history-empty .big-icon { font-size: 3rem; margin-bottom: 12px; }
+    .history-empty p { font-size: 0.88rem; line-height: 1.6; }
+
+    .history-date-group { margin-bottom: 32px; }
+    .history-date-label {
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--stone);
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--linen);
+    }
+    .history-card {
+      background: var(--cream);
+      border-radius: var(--r-md);
+      padding: 18px;
+      margin-bottom: 12px;
+      border: 1.5px solid var(--linen);
+      box-shadow: var(--shadow-soft);
+    }
+    .card-type-badge {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 20px;
+      margin-bottom: 12px;
+    }
+    .badge-morning { background: #fde8c8; color: #8a5e2a; }
+    .badge-evening { background: #d9e8d4; color: #3a5e35; }
+
+    .card-field { margin-bottom: 10px; }
+    .card-field-label {
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--pebble);
+      margin-bottom: 3px;
+    }
+    .card-field-value {
+      font-size: 0.88rem;
+      color: var(--ink);
+      font-weight: 300;
+      line-height: 1.5;
+    }
+    .card-mood-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--sand);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 0.82rem;
+      color: var(--bark);
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--linen);
+    }
+    .btn-copy, .btn-delete {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: var(--r-sm);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: 1.5px solid;
+      transition: background 0.2s, color 0.2s;
+    }
+    .btn-copy {
+      background: var(--sand);
+      border-color: var(--linen);
+      color: var(--bark);
+    }
+    .btn-copy:hover { background: var(--linen); }
+    .btn-delete {
+      background: transparent;
+      border-color: var(--linen);
+      color: var(--stone);
+      flex: 0 0 auto;
+      padding: 9px 14px;
+    }
+    .btn-delete:hover { background: #fde8e8; border-color: #d4a0a0; color: #8a3030; }
+
+    /* ─── BOTTOM NAV BAR (mobile feel) ──────────────────────── */
+    @media (max-width: 600px) {
+      nav { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .tab-btn { font-size: 0.65rem; padding: 10px 6px; }
+      main { padding: 20px 16px 80px; }
+      .panel-title { font-size: 1.65rem; }
+    }
+
+    /* ─── REDUCED MOTION ─────────────────────────────────────── */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+
+    /* ─── SCROLL ─────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: var(--sand); }
+    ::-webkit-scrollbar-thumb { background: var(--linen); border-radius: 4px; }
+
+    /* ─── SEARCH BAR (History) ───────────────────────────────── */
+    .search-wrap {
+      position: relative;
+      margin-bottom: 24px;
+    }
+    .search-wrap input {
+      width: 100%;
+      padding: 12px 16px 12px 40px;
+      border-radius: 50px;
+      font-size: 0.85rem;
+      min-height: unset;
+    }
+    .search-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--pebble);
+      font-size: 1rem;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-top">
+      <div class="logo">
+        <div class="logo-icon"></div>
+        <span class="logo-title">Pebble Journal</span>
+      </div>
+      <div class="date-display" id="dateDisplay"></div>
+    </div>
+    <nav>
+      <button class="tab-btn active" data-tab="morning">🌤 Morning</button>
+      <button class="tab-btn" data-tab="evening">🌙 Evening</button>
+      <button class="tab-btn" data-tab="history">📖 History</button>
+    </nav>
+  </header>
+
+  <!-- MAIN -->
+  <main>
+
+    <!-- TAB 1: MORNING INTENTIONS -->
+    <section class="tab-panel active" id="panel-morning">
+      <div class="panel-header">
+        <p class="panel-eyebrow">Mulai hari dengan niat</p>
+        <h1 class="panel-title">Morning Intentions</h1>
+        <p class="panel-subtitle" id="morning-status-msg">Belum ada niat pagi ini. Yuk mulai.</p>
+      </div>
+
+      <div class="field-group">
+        <label for="morning-focus">✦ Fokus Hari Ini</label>
+        <textarea id="morning-focus" placeholder="Hal terpenting yang ingin aku selesaikan hari ini…" rows="3"></textarea>
+      </div>
+
+      <div class="field-group">
+        <label for="morning-affirmation">✦ Affirmasi Pagi</label>
+        <textarea id="morning-affirmation" placeholder="Aku percaya bahwa…" rows="3"></textarea>
+      </div>
+
+      <div class="field-group">
+        <label for="morning-selfcare">✦ Janji Self-Care Hari Ini</label>
+        <textarea id="morning-selfcare" placeholder="Hari ini aku akan menjaga diriku dengan cara…" rows="2"></textarea>
+      </div>
+
+      <button class="btn-save" onclick="saveMorning()">Simpan Niat Pagi →</button>
+    </section>
+
+    <!-- TAB 2: EVENING REFLECTION -->
+    <section class="tab-panel" id="panel-evening">
+      <div class="panel-header">
+        <p class="panel-eyebrow">Tutup hari dengan penuh rasa</p>
+        <h1 class="panel-title">Evening Reflection</h1>
+        <p class="panel-subtitle" id="evening-status-msg">Belum ada refleksi malam ini.</p>
+      </div>
+
+      <div class="field-group">
+        <label for="evening-gratitude">✦ 3 Hal yang Aku Syukuri Hari Ini</label>
+        <textarea id="evening-gratitude" placeholder="1. …&#10;2. …&#10;3. …" rows="4"></textarea>
+      </div>
+
+      <div class="field-group">
+        <label for="evening-reflection">✦ Refleksi Malam</label>
+        <textarea id="evening-reflection" placeholder="Apa yang aku pelajari? Apa yang bisa lebih baik besok?" rows="4"></textarea>
+      </div>
+
+      <div class="mood-section">
+        <div class="mood-label-row">
+          <label>✦ Mood Hari Ini</label>
+          <div class="mood-value-display" id="mood-display">5</div>
+        </div>
+        <input type="range" id="mood-slider" min="1" max="10" value="5"
+               oninput="updateMood(this.value)" />
+        <div class="mood-emojis">
+          <span>😔<br>1</span>
+          <span>😐<br>4</span>
+          <span>🙂<br>6</span>
+          <span>😊<br>8</span>
+          <span>🥰<br>10</span>
+        </div>
+      </div>
+
+      <button class="btn-save" onclick="saveEvening()">Simpan Refleksi Malam →</button>
+    </section>
+
+    <!-- TAB 3: HISTORY -->
+    <section class="tab-panel" id="panel-history">
+      <div class="panel-header">
+        <p class="panel-eyebrow">Perjalanan harianmu</p>
+        <h1 class="panel-title">History</h1>
+      </div>
+
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Cari jurnal…" oninput="renderHistory()" />
+      </div>
+
+      <div id="history-list"></div>
+    </section>
+
+  </main>
+
+  <!-- TOAST -->
+  <div id="toast"></div>
+
+  <script>
+    // ── DATE DISPLAY ───────────────────────────────────────────
+    const days = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+    const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    function formatDate(d) {
+      return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    }
+    const now = new Date();
+    document.getElementById('dateDisplay').innerHTML =
+      `${days[now.getDay()]}<br>${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()}`;
+
+    const todayKey = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+
+    // ── TABS ───────────────────────────────────────────────────
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'history') renderHistory();
+      });
+    });
+
+    // ── MOOD ───────────────────────────────────────────────────
+    function updateMood(val) {
+      document.getElementById('mood-display').textContent = val;
+    }
+
+    // ── STORAGE HELPERS ────────────────────────────────────────
+    function getAllEntries() {
+      try { return JSON.parse(localStorage.getItem('pebble_entries') || '[]'); }
+      catch { return []; }
+    }
+    function saveEntry(entry) {
+      const all = getAllEntries();
+      // Remove existing same type + same date
+      const filtered = all.filter(e => !(e.date === entry.date && e.type === entry.type));
+      filtered.unshift(entry);
+      localStorage.setItem('pebble_entries', JSON.stringify(filtered));
+    }
+    function deleteEntry(date, type) {
+      const all = getAllEntries().filter(e => !(e.date === date && e.type === type));
+      localStorage.setItem('pebble_entries', JSON.stringify(all));
+    }
+
+    // ── TOAST ──────────────────────────────────────────────────
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+
+    // ── SAVE MORNING ───────────────────────────────────────────
+    function saveMorning() {
+      const focus = document.getElementById('morning-focus').value.trim();
+      const affirmation = document.getElementById('morning-affirmation').value.trim();
+      const selfcare = document.getElementById('morning-selfcare').value.trim();
+      if (!focus && !affirmation && !selfcare) { showToast('Isi minimal satu bagian dulu ya 🌸'); return; }
+      saveEntry({ type: 'morning', date: todayKey, focus, affirmation, selfcare, savedAt: new Date().toISOString() });
+      document.getElementById('morning-status-msg').textContent = 'Niat pagi tersimpan ✓';
+      showToast('Niat pagi tersimpan! 🌤');
+    }
+
+    // ── SAVE EVENING ───────────────────────────────────────────
+    function saveEvening() {
+      const gratitude = document.getElementById('evening-gratitude').value.trim();
+      const reflection = document.getElementById('evening-reflection').value.trim();
+      const mood = parseInt(document.getElementById('mood-slider').value);
+      if (!gratitude && !reflection) { showToast('Isi minimal satu bagian dulu ya 🌙'); return; }
+      saveEntry({ type: 'evening', date: todayKey, gratitude, reflection, mood, savedAt: new Date().toISOString() });
+      document.getElementById('evening-status-msg').textContent = 'Refleksi malam tersimpan ✓';
+      showToast('Refleksi malam tersimpan! 🌙');
+    }
+
+    // ── MOOD EMOJI ─────────────────────────────────────────────
+    function moodEmoji(v) {
+      if (v <= 2) return '😔';
+      if (v <= 4) return '😐';
+      if (v <= 6) return '🙂';
+      if (v <= 8) return '😊';
+      return '🥰';
+    }
+
+    // ── COPY ENTRY ─────────────────────────────────────────────
+    function copyEntry(date, type) {
+      const entry = getAllEntries().find(e => e.date === date && e.type === type);
+      if (!entry) return;
+      let text = `📓 PEBBLE JOURNAL — ${date}\n`;
+      if (type === 'morning') {
+        text += `\n🌤 MORNING INTENTIONS\n\n`;
+        if (entry.focus) text += `✦ Fokus Hari Ini:\n${entry.focus}\n\n`;
+        if (entry.affirmation) text += `✦ Affirmasi:\n${entry.affirmation}\n\n`;
+        if (entry.selfcare) text += `✦ Janji Self-Care:\n${entry.selfcare}\n`;
+      } else {
+        text += `\n🌙 EVENING REFLECTION\n\n`;
+        if (entry.gratitude) text += `✦ 3 Hal yang Disyukuri:\n${entry.gratitude}\n\n`;
+        if (entry.reflection) text += `✦ Refleksi Malam:\n${entry.reflection}\n\n`;
+        if (entry.mood) text += `✦ Mood: ${entry.mood}/10 ${moodEmoji(entry.mood)}\n`;
+      }
+      text += `\n—\nSalin jurnal ini ke Claude untuk refleksi & analisis mood 💬`;
+      navigator.clipboard.writeText(text).then(() => showToast('Tersalin! Tempel ke Claude 📋')).catch(() => showToast('Gagal menyalin 😔'));
+    }
+
+    // ── RENDER HISTORY ─────────────────────────────────────────
+    function renderHistory() {
+      const query = (document.getElementById('search-input')?.value || '').toLowerCase();
+      const all = getAllEntries();
+      const container = document.getElementById('history-list');
+      container.innerHTML = '';
+
+      if (all.length === 0) {
+        container.innerHTML = `<div class="history-empty">
+          <div class="big-icon">📖</div>
+          <p>Jurnal kamu masih kosong.<br>Mulai dengan niat pagi atau refleksi malam hari ini!</p>
+        </div>`;
+        return;
+      }
+
+      const filtered = query
+        ? all.filter(e => JSON.stringify(e).toLowerCase().includes(query))
+        : all;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="history-empty"><div class="big-icon">🔍</div><p>Tidak ada hasil untuk "<b>${query}</b>"</p></div>`;
+        return;
+      }
+
+      // Group by date
+      const groups = {};
+      filtered.forEach(e => {
+        if (!groups[e.date]) groups[e.date] = [];
+        groups[e.date].push(e);
+      });
+
+      Object.keys(groups).sort().reverse().forEach(date => {
+        const d = new Date(date + 'T00:00:00');
+        const groupEl = document.createElement('div');
+        groupEl.className = 'history-date-group';
+        groupEl.innerHTML = `<div class="history-date-label">${formatDate(d)}</div>`;
+
+        groups[date].forEach(entry => {
+          const card = document.createElement('div');
+          card.className = 'history-card';
+
+          let body = '';
+          if (entry.type === 'morning') {
+            body = `<span class="card-type-badge badge-morning">🌤 Morning</span>`;
+            if (entry.focus) body += fieldHtml('Fokus', entry.focus);
+            if (entry.affirmation) body += fieldHtml('Affirmasi', entry.affirmation);
+            if (entry.selfcare) body += fieldHtml('Self-Care', entry.selfcare);
+          } else {
+            body = `<span class="card-type-badge badge-evening">🌙 Evening</span>`;
+            if (entry.gratitude) body += fieldHtml('Syukur', entry.gratitude);
+            if (entry.reflection) body += fieldHtml('Refleksi', entry.reflection);
+            if (entry.mood) body += `<div class="card-mood-pill">${moodEmoji(entry.mood)} Mood ${entry.mood}/10</div>`;
+          }
+
+          card.innerHTML = body + `
+            <div class="card-actions">
+              <button class="btn-copy" onclick="copyEntry('${entry.date}','${entry.type}')">📋 Copy ke Claude</button>
+              <button class="btn-delete" onclick="handleDelete('${entry.date}','${entry.type}')" title="Hapus">🗑</button>
+            </div>`;
+          groupEl.appendChild(card);
+        });
+        container.appendChild(groupEl);
+      });
+    }
+
+    function fieldHtml(label, val) {
+      return `<div class="card-field"><div class="card-field-label">${label}</div><div class="card-field-value">${val.replace(/\n/g,'<br>')}</div></div>`;
+    }
+
+    function handleDelete(date, type) {
+      if (confirm(`Hapus jurnal ${type === 'morning' ? 'Morning' : 'Evening'} tanggal ${date}?`)) {
+        deleteEntry(date, type);
+        renderHistory();
+        showToast('Jurnal dihapus.');
+      }
+    }
+
+    // ── LOAD TODAY IF EXISTS ───────────────────────────────────
+    (function loadToday() {
+      const all = getAllEntries();
+      const m = all.find(e => e.date === todayKey && e.type === 'morning');
+      const ev = all.find(e => e.date === todayKey && e.type === 'evening');
+      if (m) {
+        if (m.focus) document.getElementById('morning-focus').value = m.focus;
+        if (m.affirmation) document.getElementById('morning-affirmation').value = m.affirmation;
+        if (m.selfcare) document.getElementById('morning-selfcare').value = m.selfcare;
+        document.getElementById('morning-status-msg').textContent = 'Niat pagi sudah tersimpan ✓';
+      }
+      if (ev) {
+        if (ev.gratitude) document.getElementById('evening-gratitude').value = ev.gratitude;
+        if (ev.reflection) document.getElementById('evening-reflection').value = ev.reflection;
+        if (ev.mood) {
+          document.getElementById('mood-slider').value = ev.mood;
+          updateMood(ev.mood);
+        }
+        document.getElementById('evening-status-msg').textContent = 'Refleksi malam sudah tersimpan ✓';
+      }
+    })();
+  </script>
+</body>
+</html>
